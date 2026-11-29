@@ -1,0 +1,51 @@
+{
+  "_metadata": {
+    "source": "Static Reference Data — พ.ร.บ. ภาษีที่ดินและสิ่งปลูกสร้าง พ.ศ. 2562, บัญชีเกณฑ์พืชเกษตรตามประกาศกระทรวงการคลัง/กระทรวงเกษตรฯ และราคาประเมินทุนทรัพย์ที่ดินรายถนนหลัก กรุงเทพมหานคร (อ้างอิงกรอบราคาประเมินกรมธนารักษ์)",
+    "transparencyNotice": "ข้อมูลอัตราภาษีและเกณฑ์เกษตรกรรมอ้างอิงตามกฎหมายจริง ราคาประเมินบาทต่อตารางวาเป็นค่าอ้างอิงระดับถนนหลักของกรุงเทพมหานคร ไม่มีการใช้ข้อมูลผู้เสียภาษีส่วนบุคคล (ภ.ด.ส.3 จริง)"
+  },
+  "statutoryTaxRatesPct": {
+    "AGRICULTURAL": {
+      "label": "ประกอบเกษตรกรรม",
+      "ratePctUpTo50M": 0.01,
+      "ratePct50MTo75M": 0.03,
+      "minimumUsageCriteria": "ต้องปลูกพืชตามบัญชีแนบท้ายเต็มพื้นที่ หรือตามสัดส่วนขั้นต่ำที่กฎหมายกำหนด (เช่น กล้วย >= 200 ต้น/ไร่, มะนาว >= 50 ต้น/ไร่, มะม่วง >= 20 ต้น/ไร่)"
+    },
+    "RESIDENTIAL": {
+      "label": "อยู่อาศัย (หลังอื่น/ที่ดินพร้อมสิ่งปลูกสร้าง)",
+      "ratePctUpTo50M": 0.02,
+      "ratePct50MTo75M": 0.03,
+      "minimumUsageCriteria": "ใช้เพื่อการอยู่อาศัยจริง ห้ามดัดแปลงเป็นลานจอดรถเก็บค่าบริการรายชั่วโมง/รายเดือน โกดังสินค้า หรือสถานประกอบการพาณิชย์"
+    },
+    "COMMERCIAL": {
+      "label": "ประกอบพาณิชยกรรม / อุตสาหกรรม / ลานจอดรถเก็บเงิน",
+      "ratePctUpTo50M": 0.30,
+      "ratePct50MTo200M": 0.40,
+      "minimumUsageCriteria": "ใช้ประโยชน์เพื่อแสวงหารายได้เชิงพาณิชย์ ร้านค้า อาคารสำนักงาน โกดัง หรือลานจอดรถเชิงพาณิชย์"
+    },
+    "VACANT": {
+      "label": "ทิ้งไว้ว่างเปล่า / ไม่ทำประโยชน์ตามควรแก่สภาพ",
+      "ratePctUpTo50M": 0.30,
+      "ratePct50MTo200M": 0.40,
+      "escalationRule": "หากปล่อยว่างเปล่าติดต่อกันทุก 3 ปี จะถูกเก็บภาษีเพิ่มขึ้นอีก 0.30% (สูงสุดไม่เกิน 3.00%)"
+    }
+  },
+  "cropMinimumPerRai": [
+    { "cropName": "กล้วยหอม / กล้วยน้ำว้า / กล้วยไข่", "minTreesPerRai": 200 },
+    { "cropName": "มะนาว / ส้มโอ", "minTreesPerRai": 45 },
+    { "cropName": "มะม่วง / ขนุน / ทุเรียน", "minTreesPerRai": 20 },
+    { "cropName": "มะพร้าว", "minTreesPerRai": 20 },
+    { "cropName": "พืชผักสวนครัว (แปลงยกร่อง)", "minCoveragePct": 75 }
+  ],
+  "treasuryRoadValuationRefTHBPerSqWa": [
+    { "zoneId": "SILOM_SATHORN", "district": "บางรัก / สาทร", "roadName": "ถนนสีลม / ถนนสาทรเหนือ-ใต้", "pricePerSqWaTHB": 750000 },
+    { "zoneId": "PLOENCHIT_SUKHUMVIT", "district": "ปทุมวัน / วัฒนา", "roadName": "ถนนเพลินจิต / ถนนสุขุมวิท (อโศก-ทองหล่อ)", "pricePerSqWaTHB": 650000 },
+    { "zoneId": "RATCHADA_RAMA9", "district": "ห้วยขวาง / ดินแดง", "roadName": "ถนนรัชดาภิเษก / ถนนพระรามที่ 9", "pricePerSqWaTHB": 350000 },
+    { "zoneId": "PHAHONYOTHIN_CHATUCHAK", "district": "จตุจักร / พญาไท", "roadName": "ถนนพหลโยธิน (อารีย์-จตุจักร)", "pricePerSqWaTHB": 400000 },
+    { "zoneId": "LADPRAO_MAIN", "district": "จตุจักร / วังทองหลาง / บางกะปิ", "roadName": "ถนนลาดพร้าว", "pricePerSqWaTHB": 220000 },
+    { "zoneId": "PRADIT_MANUTHAM", "district": "วังทองหลาง / ลาดพร้าว", "roadName": "ถนนประดิษฐ์มนูธรรม (เลียบด่วนรามอินทรา)", "pricePerSqWaTHB": 250000 },
+    { "zoneId": "RAMA3_YANNAWA", "district": "ยานนาวา", "roadName": "ถนนพระรามที่ 3 / ถนนสาธุประดิษฐ์", "pricePerSqWaTHB": 240000 },
+    { "zoneId": "BANGNA_TRAD", "district": "บางนา", "roadName": "ถนนเทพรัตน (บางนา-ตราด)", "pricePerSqWaTHB": 200000 },
+    { "zoneId": "RAMINTRA_MINBURI", "district": "บางเขน / คันนายาว / มีนบุรี", "roadName": "ถนนรามอินทรา", "pricePerSqWaTHB": 130000 },
+    { "zoneId": "LATKRABANG_OUTER", "district": "ลาดกระบัง", "roadName": "ถนนลาดกระบัง / ถนนร่มเกล้า", "pricePerSqWaTHB": 85000 }
+  ]
+}
