@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>แผนที่ถนนทับซ้อน กทม.</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F2937}a:hover{color:#000}
+*{box-sizing:border-box}
+button{font:inherit;cursor:pointer}
+input,select{font:inherit}
+.mapwrap{position:relative;flex:1;min-height:760px;overflow:hidden}
+.stage{position:absolute;inset:0;overflow:hidden}
+.mapbox{position:absolute;left:calc(50% + 200px);top:50%;width:100%;aspect-ratio:10/7;transition:transform .25s ease,left .25s ease}
+.lcol{position:absolute;left:16px;top:16px;bottom:16px;width:392px;pointer-events:none;display:flex;flex-direction:column;gap:12px;z-index:3}
+.detail{flex:0 1 auto;min-height:0;overflow:auto}
+.lcol>*{pointer-events:auto}
+.strip{position:absolute;left:424px;right:76px;bottom:16px;z-index:3;transition:left .25s ease}
+.nodetail .strip{left:16px}
+.nodetail .mapbox{left:50%}
+.switch{position:absolute;right:16px;top:50%;transform:translateY(-50%);z-index:4}
+.zoom{position:absolute;right:16px;bottom:16px;z-index:4}
+.mk{transition:transform .15s ease}
+.mk:hover{transform:translate(-50%,-50%) scale(1.06)!important}
+.chip:focus-visible,.mk:focus-visible,.card:focus-visible{outline:2px solid #111827;outline-offset:2px}
+@media (max-width:820px){
+.mapwrap{min-height:0;display:flex;flex-direction:column;overflow:visible}
+.stage{position:relative;inset:auto;height:420px}
+.mapbox{left:50%;width:160%}
+.lcol,.strip{position:static;width:auto;margin:12px 16px 0}
+.strip{order:2}.lcol{order:3;margin-bottom:24px}
+.detail{overflow:visible}
+.switch{top:16px;transform:none}
+.navlinks{order:3;width:100%;overflow-x:auto}
+}
+.tb:hover{background:#F1F2EE!important}
+.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px}
+.scrim{position:absolute;inset:0;border:0;background:rgba(17,24,39,.45);cursor:default}
+.dlg{position:relative;max-width:100%;max-height:calc(100vh - 48px);display:flex;flex-direction:column;background:#FFFFFF;border-radius:20px;box-shadow:0 24px 64px rgba(17,24,39,.28);overflow:hidden}
+.dlg-h{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:20px 24px 16px;border-bottom:1px solid #EEF0EC}
+.dlg-b{padding:20px 24px;overflow:auto}
+.dlg-f{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:14px 24px;border-top:1px solid #EEF0EC;flex-wrap:wrap}
+.x{width:40px;height:40px;margin:-6px -10px 0 0;border:0;border-radius:10px;background:transparent;display:flex;align-items:center;justify-content:center}
+.x:hover{background:#F1F2EE}
+.eyebrow{font-size:.7em;font-weight:700;color:#5B6472;text-transform:uppercase;letter-spacing:.06em;padding:0}
+.fs{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.rows{display:flex;flex-direction:column;gap:2px}
+.row{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;font-size:.86em;color:#1F2937;cursor:pointer}
+.row:hover{background:#F7F8F5}
+.row.box{border:1px solid #E3E5E0}
+.cnt{font-size:.85em;font-family:'IBM Plex Mono',monospace;color:#5B6472}
+.btn1{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:#111827;color:#FFFFFF;font-size:.86em;font-weight:600}
+.btn2{min-height:44px;padding:0 16px;border:1px solid #DADDD7;border-radius:10px;background:#FFFFFF;color:#111827;font-size:.86em;font-weight:600}
+.dlg-f .btn2:first-child{margin-right:auto}
+.kgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dcard{background:#FFFFFF;border:1px solid #E8EAE5;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.hbar{display:grid;grid-template-columns:120px 1fr 32px;align-items:center;gap:10px;font-size:.8em}
+.hl{color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hv{font-family:'IBM Plex Mono',monospace;color:#111827;text-align:right}
+.track{height:14px;background:#F1F2EE;border-radius:0 4px 4px 0}
+.cols{position:relative;height:180px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:end;border-bottom:1px solid #C9CDC5}
+.col{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.cv{font-size:.74em;font-family:'IBM Plex Mono',monospace;color:#111827}
+.thr{position:absolute;left:0;right:0;border-top:1px dashed #9CA3AF;pointer-events:none}
+.thr span{position:absolute;right:0;top:-18px;font-size:.66em;color:#5B6472;background:#FFFFFF;padding:0 4px}
+.cols-x{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;font-size:.72em;color:#5B6472;text-align:center}
+.drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 16px;border:1.5px dashed #C9CDC5;border-radius:16px;background:#F7F8F5;text-align:center;cursor:pointer}
+.drop:hover{border-color:#111827}
+.drop:focus-within{outline:2px solid #111827;outline-offset:2px}
+.sel{height:44px;padding:0 12px;border:1px solid #DADDD7;border-radius:10px;background:#FFFFFF;color:#111827;font-size:.86em}
+.row:focus-within,.tb:focus-visible,.x:focus-visible,.btn1:focus-visible,.btn2:focus-visible{outline:2px solid #111827;outline-offset:2px}
+@media (max-width:820px){
+.modal{padding:12px;align-items:flex-end}
+.dlg{max-height:calc(100vh - 24px)}
+.kgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cgrid{grid-template-columns:1fr}
+.hbar{grid-template-columns:96px 1fr 28px}
+.cols,.cols-x{gap:6px}
+.cols-x{font-size:.62em}
+}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; background: #EEF0EC; color: #111827; font-family: 'IBM Plex Sans Thai', system-ui, sans-serif; font-size: {{fs}}px; line-height: 1.5">
+
+  <!-- Navbar -->
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 10px 20px; background: #FFFFFF; border-bottom: 1px solid #E3E5E0; position: relative; z-index: 5">
+    <a href="#" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #111827">
+      <span style="width: 34px; height: 34px; border-radius: 9px; background: #111827; display: flex; align-items: center; justify-content: center">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M6 15l4-6 4 4 4-5"></path></svg>
+      </span>
+      <span style="display: flex; flex-direction: column; line-height: 1.2">
+        <span style="font-weight: 700; font-size: 1.05em">{{t.brand}}</span>
+        <span style="font-size: .78em; color: #5B6472">{{t.sub}}</span>
+      </span>
+    </a>
+    
+    <div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-left: auto">
+      <label style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid #DADDD7; border-radius: 10px; background: #F7F8F5; min-width: 260px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6472" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">{{t.search}}</span>
+        <input type="search" placeholder="{{t.search}}" style="border: 0; outline: 0; background: transparent; flex: 1; font-size: .88em; color: #111827; min-width: 0">
+      </label>
+      
+      <label style="display: flex; align-items: center; height: 40px; padding: 0 10px; border: 1px solid #DADDD7; border-radius: 10px; background: #FFFFFF">
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">FY</span>
+        <select style="border: 0; outline: 0; background: transparent; font-size: .88em; color: #111827; font-weight: 500">
+          <option>{{t.fy69}}</option>
+          <option>{{t.fy70}}</option>
+        </select>
+      </label><button type="button" style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #111827; color: #FFFFFF; font-size: .88em; font-weight: 600">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>
+        {{t.export}}
+      </button>
+    </div>
+  </header>
+
+  <!-- Map -->
+  <main class="{{wrapCls}}">
+    <div class="stage" style="background: #E9EBE6">
+      <div class="mapbox" style="transform: translate(-50%, -50%) scale({{zoom}})">
+        
+        <!-- markers -->
+        <sc-for list="{{markers}}" as="m" hint-placeholder-count="6">
+          <button type="button" class="mk" onClick="{{m.pick}}" aria-label="{{m.aria}}" aria-pressed="{{m.selected}}" style="position: absolute; left: {{m.x}}%; top: {{m.y}}%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 6px; border-radius: 999px; border: {{m.border}}; background: {{m.bg}}; color: {{m.fg}}; font-size: 12px; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 8px rgba(17,24,39,.12)">
+            <span style="width: 18px; height: 18px; border-radius: 50%; background: {{m.c}}; display: flex; align-items: center; justify-content: center; color: #FFFFFF; font-size: 10px; font-weight: 700">{{m.n}}</span>
+            {{m.road}}
+          </button>
+        </sc-for>
+      <svg viewBox="0 0 1000 700" width="100%" height="100%" role="img" aria-label="{{t.mapAria}}" style="display: block">
+          <defs>
+            <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#DADDD6"></circle></pattern>
+          </defs>
+          <rect x="-200" y="-200" width="1400" height="1100" fill="url(#dots)"></rect>
+          <path d="M40 360 L140 300 L240 290 L300 240 L340 130 L420 50 L500 20 L570 40 L600 130 L700 170 L830 160 L965 190 L985 330 L960 470 L840 500 L740 560 L650 600 L590 605 L540 580 L470 600 L400 610 L330 690 L190 690 L160 600 L100 520 L40 460 Z" fill="#FAFAF7" stroke="#C9CDC5" stroke-width="1.5" stroke-dasharray="6 5"></path>
+          <!-- canals -->
+          <path d="M600 300 C700 300, 820 310, 960 300" fill="none" stroke="#D6E3EA" stroke-width="3"></path>
+          <path d="M520 470 C620 440, 760 450, 960 420" fill="none" stroke="#D6E3EA" stroke-width="2.5"></path>
+          <path d="M120 330 C200 360, 260 380, 330 380" fill="none" stroke="#D6E3EA" stroke-width="2.5"></path>
+          <!-- river -->
+          <path d="M330 0 C340 80, 360 140, 380 200 C395 260, 360 300, 370 340 C380 380, 420 400, 440 420 C470 450, 470 480, 500 500 C560 520, 610 540, 590 590 C575 630, 620 660, 640 700" fill="none" stroke="#CFE0EA" stroke-width="16" stroke-linecap="round"></path>
+          <text x="300" y="190" fill="#7E9AAB" font-size="12" font-style="italic" transform="rotate(72 300 190)">{{t.river}}</text>
+          <!-- outer ring (dashed) -->
+          <path d="M150 560 C120 420, 200 300, 320 230 C420 160, 560 120, 680 150 C800 190, 860 300, 820 420 C790 520, 700 580, 600 610" fill="none" stroke="#D3D6CF" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"></path>
+          <!-- roads: casing -->
+          <g fill="none" stroke="#D6D9D2" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M455 385 L510 420 L560 455 L640 505 L720 560 L800 600"></path>
+            <path d="M375 395 L440 430 L520 475"></path>
+            <path d="M440 320 L450 250 L458 170 L470 80"></path>
+            <path d="M455 330 L490 200 L520 60"></path>
+            <path d="M470 240 L545 250 L620 262 L700 300"></path>
+            <path d="M525 370 L600 355 L680 340 L740 330"></path>
+            <path d="M330 425 L250 440 L160 460 L60 480"></path>
+            <path d="M340 320 L335 390 L320 460"></path>
+            <path d="M360 480 L280 580 L200 680"></path>
+            <path d="M620 300 L640 420 L660 580"></path>
+            <path d="M740 420 L850 425 L950 430"></path>
+            <path d="M440 320 L500 330 L525 370 L520 420 L470 460"></path>
+          </g>
+          <g fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M455 385 L510 420 L560 455 L640 505 L720 560 L800 600"></path>
+            <path d="M375 395 L440 430 L520 475"></path>
+            <path d="M440 320 L450 250 L458 170 L470 80"></path>
+            <path d="M455 330 L490 200 L520 60"></path>
+            <path d="M470 240 L545 250 L620 262 L700 300"></path>
+            <path d="M525 370 L600 355 L680 340 L740 330"></path>
+            <path d="M330 425 L250 440 L160 460 L60 480"></path>
+            <path d="M340 320 L335 390 L320 460"></path>
+            <path d="M360 480 L280 580 L200 680"></path>
+            <path d="M620 300 L640 420 L660 580"></path>
+            <path d="M740 420 L850 425 L950 430"></path>
+            <path d="M440 320 L500 330 L525 370 L520 420 L470 460"></path>
+          </g>
+          <!-- district labels -->
+          <g fill="#8A9099" font-size="11.5" font-weight="500" letter-spacing=".02em">
+            <text x="500" y="100">ดอนเมือง</text>
+            <text x="575" y="170">บางเขน</text>
+            <text x="380" y="270">จตุจักร</text>
+            <text x="520" y="318">ห้วยขวาง</text>
+            <text x="690" y="385">บางกะปิ</text>
+            <text x="790" y="275">มีนบุรี</text>
+            <text x="890" y="245">หนองจอก</text>
+            <text x="850" y="455">ลาดกระบัง</text>
+            <text x="680" y="470">ประเวศ</text>
+            <text x="690" y="600">บางนา</text>
+            <text x="505" y="505">คลองเตย</text>
+            <text x="395" y="355">พระนคร</text>
+            <text x="300" y="500">ธนบุรี</text>
+            <text x="110" y="420">บางแค</text>
+            <text x="200" y="335">ตลิ่งชัน</text>
+            <text x="240" y="630">บางขุนเทียน</text>
+          </g>
+          <!-- flagged segments -->
+          <g fill="none" stroke-linecap="round">
+            <path d="M560 455 L640 505" stroke="{{seg.A.c}}" stroke-width="{{seg.A.w}}" stroke-opacity="{{seg.A.o}}"></path>
+            <path d="M545 250 L620 262" stroke="{{seg.B.c}}" stroke-width="{{seg.B.w}}" stroke-opacity="{{seg.B.o}}"></path>
+            <path d="M447 290 L453 225" stroke="{{seg.C.c}}" stroke-width="{{seg.C.w}}" stroke-opacity="{{seg.C.o}}"></path>
+            <path d="M400 408 L470 446" stroke="{{seg.D.c}}" stroke-width="{{seg.D.w}}" stroke-opacity="{{seg.D.o}}"></path>
+            <path d="M600 355 L680 340" stroke="{{seg.E.c}}" stroke-width="{{seg.E.w}}" stroke-opacity="{{seg.E.o}}"></path>
+            <path d="M250 440 L160 460" stroke="{{seg.F.c}}" stroke-width="{{seg.F.w}}" stroke-opacity="{{seg.F.o}}"></path>
+          </g>
+        </svg></div>
+
+      <!-- language + font size (right edge) -->
+      <div class="switch" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; background: #FFFFFF; border: 1px solid #E3E5E0; border-radius: 14px; box-shadow: 0 4px 16px rgba(17,24,39,.08)">
+        <sc-for list="{{langs}}" as="l" hint-placeholder-count="2">
+          <button type="button" class="chip" onClick="{{l.pick}}" aria-pressed="{{l.active}}" aria-label="{{l.aria}}" style="width: 40px; height: 40px; border-radius: 10px; border: 0; background: {{l.bg}}; color: {{l.fg}}; font-size: 12px; font-weight: 700; letter-spacing: .04em">{{l.label}}</button>
+        </sc-for>
+        <span aria-hidden="true" style="width: 24px; height: 1px; background: #E3E5E0; margin: 4px 0"></span>
+        <sc-for list="{{sizes}}" as="s" hint-placeholder-count="3">
+          <button type="button" class="chip" onClick="{{s.pick}}" aria-pressed="{{s.active}}" aria-label="{{s.aria}}" style="width: 40px; height: 40px; border-radius: 10px; border: 0; background: {{s.bg}}; color: {{s.fg}}; font-size: {{s.px}}px; font-weight: 600; line-height: 1">ก</button>
+        </sc-for>
+      </div>
+
+      <!-- zoom -->
+      <div class="zoom" style="display: flex; flex-direction: column; background: #FFFFFF; border: 1px solid #E3E5E0; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(17,24,39,.08)">
+        <button type="button" onClick="{{zoomIn}}" aria-label="{{t.zoomIn}}" style="width: 44px; height: 44px; border: 0; background: #FFFFFF; display: flex; align-items: center; justify-content: center">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        </button>
+        <span aria-hidden="true" style="height: 1px; background: #E3E5E0"></span>
+        <button type="button" onClick="{{zoomOut}}" aria-label="{{t.zoomOut}}" style="width: 44px; height: 44px; border: 0; background: #FFFFFF; display: flex; align-items: center; justify-content: center">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Left floating column -->
+    <section class="lcol" aria-label="{{t.panel}}">
+      <!-- toolbar: filter · dashboard · upload, each opens a centred dialog -->
+      <div role="toolbar" aria-label="{{t.tools}}" style="align-self: flex-start; display: flex; gap: 4px; padding: 4px; background: #FFFFFF; border: 1px solid #E3E5E0; border-radius: 14px; box-shadow: 0 4px 16px rgba(17,24,39,.08)">
+        <button type="button" class="tb" onClick="{{openFilter}}" aria-haspopup="dialog" aria-label="{{t.filters}}" title="{{t.filters}}" style="position: relative; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 10px; border: 0; background: transparent; color: #111827; font-size: .8em; font-weight: 600">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"></path><path d="M7 12h10"></path><path d="M10 18h4"></path></svg>
+          {{t.filters}}
+          <sc-if value="{{hasActiveFilters}}" hint-placeholder-val="{{ true }}">
+            <span style="min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #111827; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{activeFilterCount}}</span>
+          </sc-if>
+        </button>
+        <span aria-hidden="true" style="width: 1px; margin: 8px 2px; background: #E3E5E0"></span>
+        <button type="button" class="tb" onClick="{{openDash}}" aria-haspopup="dialog" aria-label="{{t.dash}}" title="{{t.dash}}" style="width: 40px; height: 40px; border-radius: 10px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"></path><path d="M6 17v-5"></path><path d="M11 17V7"></path><path d="M16 17v-8"></path><path d="M21 17V4"></path></svg>
+        </button>
+        <button type="button" class="tb" onClick="{{openUpload}}" aria-haspopup="dialog" aria-label="{{t.upload}}" title="{{t.upload}}" style="width: 40px; height: 40px; border-radius: 10px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"></path><path d="M7 9l5-5 5 5"></path><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path></svg>
+        </button>
+      </div>
+
+      <!-- detail: docked on the left of the map -->
+      <sc-if value="{{showPop}}" hint-placeholder-val="{{ true }}">
+        <article class="detail" aria-label="{{sel.road}} {{sel.seg}}" style="background: #FFFFFF; border: 1px solid #E3E5E0; border-radius: 18px; box-shadow: 0 10px 32px rgba(17,24,39,.12); display: flex; flex-direction: column">
+          <div style="padding: 14px 16px 16px; background: {{sel.riskBg}}; border-bottom: 1px solid #E8EAE5; border-radius: 18px 18px 0 0; display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; align-items: center; gap: 10px">
+              <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 50%; background: {{sel.riskC}}; color: #FFFFFF; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #FFFFFF">{{sel.n}}</span>
+              <span style="font-size: .75em; font-weight: 700; color: {{sel.riskFg}}; letter-spacing: .02em">{{sel.riskLabel}}</span>
+              <span style="font-size: .72em; color: #4B5563; font-family: 'IBM Plex Mono', monospace">AI {{sel.conf}}%</span>
+              <button type="button" onClick="{{closePop}}" aria-label="{{t.close}}" title="{{t.close}}" style="margin-left: auto; width: 36px; height: 36px; margin-right: -8px; border-radius: 10px; border: 0; background: rgba(255,255,255,.7); display: flex; align-items: center; justify-content: center">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+              </button>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 2px">
+              <h2 style="margin: 0; font-size: 1.45em; line-height: 1.2; font-weight: 700; color: #111827">{{sel.road}}</h2>
+              <span style="font-size: .9em; font-weight: 500; color: #374151">{{sel.seg}}</span>
+            </div>
+            <span style="display: flex; align-items: center; gap: 6px; font-size: .78em; color: #4B5563">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4B5563" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>
+              {{sel.district}}
+            </span>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap">
+              <sc-for list="{{sel.tags}}" as="tg" hint-placeholder-count="2">
+                <span style="height: 24px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 999px; background: #FFFFFF; border: 1px solid #E3E5E0; color: #374151; font-size: .72em; font-weight: 500">{{tg.label}}</span>
+              </sc-for>
+            </div>
+          </div>
+          <!-- timeline -->
+          <div style="padding: 16px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid #EEF0EC">
+            <div style="display: flex; justify-content: space-between; align-items: baseline">
+              <span style="font-size: .7em; font-weight: 700; color: #5B6472; text-transform: uppercase; letter-spacing: .06em">{{t.timeline}}</span>
+              <sc-if value="{{sel.hasBand}}" hint-placeholder-val="{{ true }}">
+                <span style="font-size: .75em; font-weight: 600; color: #B93810">{{sel.bandLabel}}</span>
+              </sc-if>
+            </div>
+            <sc-for list="{{sel.works}}" as="w" hint-placeholder-count="2">
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <div style="display: flex; justify-content: space-between; gap: 8px; font-size: .75em">
+                  <span style="color: #1F2937"><b style="font-weight: 600">{{w.name}}</b> · {{w.what}}</span>
+                  <span style="color: #5B6472; white-space: nowrap">{{w.period}}</span>
+                </div>
+                <div style="position: relative; height: 12px; border-radius: 6px; background: #F1F2EE">
+                  <span style="position: absolute; top: -3px; bottom: -3px; left: {{sel.bandL}}%; width: {{sel.bandW}}%; background: repeating-linear-gradient(135deg, rgba(224,67,26,.16) 0 4px, rgba(224,67,26,0) 4px 8px)"></span>
+                  <span style="position: absolute; top: 0; bottom: 0; left: {{w.l}}%; width: {{w.wd}}%; border-radius: 6px; background: {{w.c}}"></span>
+                </div>
+              </div>
+            </sc-for>
+            <div style="display: flex; justify-content: space-between; font-size: .68em; color: #6B7280; font-family: 'IBM Plex Mono', monospace">
+              <sc-for list="{{axis}}" as="ax" hint-placeholder-count="5"><span>{{ax}}</span></sc-for>
+            </div>
+          </div>
+
+          <!-- unit price -->
+          <div style="padding: 16px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid #EEF0EC">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+              <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: .7em; font-weight: 700; color: #5B6472; text-transform: uppercase; letter-spacing: .06em">{{t.price}}</span><span style="font-size: .8em; color: #1F2937">{{sel.item}}</span></span>
+              <span style="font-size: .78em; font-weight: 700; color: {{sel.diffC}}; white-space: nowrap; padding: 2px 10px; border-radius: 999px; border: 1px solid {{sel.diffC}}">{{sel.diffTxt}}</span>
+            </div>
+            <div style="display: grid; grid-template-columns: 88px 1fr auto; align-items: center; gap: 6px 10px; font-size: .75em">
+              <span style="color: #374151">{{t.thisProj}}</span>
+              <span style="height: 10px; border-radius: 5px; background: #F1F2EE; position: relative"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{sel.pW}}%; border-radius: 5px; background: {{sel.diffC}}"></span></span>
+              <span style="font-family: 'IBM Plex Mono', monospace; color: #111827">{{sel.priceTxt}}</span>
+              <span style="color: #374151">{{t.avg}}</span>
+              <span style="height: 10px; border-radius: 5px; background: #F1F2EE; position: relative"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{sel.aW}}%; border-radius: 5px; background: #9CA3AF"></span></span>
+              <span style="font-family: 'IBM Plex Mono', monospace; color: #111827">{{sel.avgTxt}}</span>
+            </div>
+            <span style="font-size: .7em; color: #6B7280">{{sel.unit}}</span>
+          </div>
+
+          <!-- AI recommendation -->
+          <div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+            <div style="background: #111827; border-radius: 14px; padding: 14px; display: flex; gap: 10px; color: #FFFFFF">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><rect x="5" y="5" width="14" height="14" rx="3"></rect><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"></path><rect x="9" y="9" width="6" height="6" rx="1"></rect></svg>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <span style="font-size: .7em; font-weight: 700; color: #D1D5DB; text-transform: uppercase; letter-spacing: .06em">{{t.ai}}</span>
+                <span style="font-size: .84em; color: #FFFFFF; line-height: 1.55">{{sel.ai}}</span>
+              </div>
+            </div>
+            <details style="font-size: .78em; color: #374151">
+              <summary style="cursor: pointer; font-weight: 600; color: #1F2937; min-height: 28px">{{t.extracted}}</summary>
+              <dl style="margin: 8px 0 0; display: grid; grid-template-columns: 84px 1fr; gap: 4px 10px">
+                <sc-for list="{{sel.fields}}" as="fd" hint-placeholder-count="4">
+                  <dt style="color: #6B7280">{{fd.k}}</dt><dd style="margin: 0; color: #111827">{{fd.v}}</dd>
+                </sc-for>
+              </dl>
+              <p style="margin: 8px 0 0; color: #6B7280">{{sel.doc}}</p>
+            </details>
+          </div>
+          <div style="position: sticky; bottom: 0; padding: 12px 16px; background: #FFFFFF; border-top: 1px solid #EEF0EC; border-radius: 0 0 18px 18px; display: flex; gap: 8px; flex-wrap: wrap">
+              <button type="button" style="flex: 1 1 auto; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 0; background: #111827; color: #FFFFFF; font-size: .82em; font-weight: 600">{{t.notify}}</button>
+              <a href="#" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #DADDD7; background: #FFFFFF; color: #111827; font-size: .82em; font-weight: 600; text-decoration: none">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><path d="M14 3v6h6"></path></svg>
+                {{t.openDoc}}
+              </a>
+          </div>
+        </article>
+      </sc-if>
+</section>
+
+    <!-- case strip -->
+    <section class="strip" aria-label="{{t.cases}}" style="display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span style="font-size: .78em; font-weight: 700; color: #111827; background: rgba(255,255,255,.9); padding: 2px 8px; border-radius: 6px">{{t.cases}} · {{visibleCount}}</span>
+        <span style="font-size: .68em; color: #5B6472; background: rgba(255,255,255,.9); padding: 2px 8px; border-radius: 6px">{{t.sample}}</span>
+      </div>
+      <div style="display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px">
+        <sc-for list="{{cards}}" as="cd" hint-placeholder-count="6">
+          <button type="button" class="card" onClick="{{cd.pick}}" aria-pressed="{{cd.selected}}" style="flex: none; width: 236px; text-align: left; padding: 10px 12px; border-radius: 14px; border: {{cd.border}}; background: #FFFFFF; box-shadow: 0 4px 14px rgba(17,24,39,.08); display: flex; flex-direction: column; gap: 4px; color: #111827">
+            <span style="display: flex; align-items: center; gap: 6px; font-size: .7em; color: #5B6472">
+              <span style="width: 8px; height: 8px; border-radius: 50%; background: {{cd.c}}"></span>{{cd.riskLabel}} · {{cd.district}}
+            </span>
+            <span style="font-size: .88em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{cd.road}} {{cd.seg}}</span>
+            <span style="font-size: .72em; color: #374151">{{cd.summary}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </section>
+  </main>
+
+  <!-- Dialog: filters -->
+  <sc-if value="{{dlgFilter}}" hint-placeholder-val="{{ false }}">
+    <div class="modal">
+      <button type="button" class="scrim" tabindex="-1" onClick="{{closeDlg}}" aria-label="{{t.close}}"></button>
+      <section class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-filter-title" style="width: 560px">
+        <header class="dlg-h">
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <h2 id="dlg-filter-title" style="margin: 0; font-size: 1.2em; font-weight: 700">{{t.filters}}</h2>
+            <span style="font-size: .8em; color: #5B6472">{{t.showing}} {{visibleCount}} / {{totalCount}} {{t.items}}</span>
+          </div>
+          <button type="button" class="x" onClick="{{closeDlg}}" aria-label="{{t.close}}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </header>
+        <div class="dlg-b" style="display: flex; flex-direction: column; gap: 20px">
+          <fieldset class="fs">
+            <legend class="eyebrow">{{t.fType}}</legend>
+            <div class="rows">
+              <sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+                <label class="row">
+                  <input type="radio" name="ftype" checked="{{f.active}}" onChange="{{f.pick}}" style="width: 18px; height: 18px; accent-color: #111827; margin: 0">
+                  <span style="flex: 1">{{f.label}}</span>
+                  <span class="cnt">{{f.count}}</span>
+                </label>
+              </sc-for>
+            </div>
+          </fieldset>
+          <fieldset class="fs">
+            <legend class="eyebrow">{{t.fRisk}}</legend>
+            <div class="rows" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+              <sc-for list="{{riskOpts}}" as="r" hint-placeholder-count="3">
+                <label class="row box">
+                  <input type="checkbox" checked="{{r.on}}" onChange="{{r.toggle}}" style="width: 18px; height: 18px; accent-color: #111827; margin: 0">
+                  <span style="width: 10px; height: 10px; border-radius: 50%; background: {{r.c}}; flex: none"></span>
+                  <span style="flex: 1">{{r.label}}</span>
+                  <span class="cnt">{{r.count}}</span>
+                </label>
+              </sc-for>
+            </div>
+          </fieldset>
+          <fieldset class="fs">
+            <legend class="eyebrow">{{t.agencies}}</legend>
+            <div class="rows" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+              <sc-for list="{{layers}}" as="ly" hint-placeholder-count="4">
+                <label class="row box">
+                  <input type="checkbox" checked="{{ly.on}}" onChange="{{ly.toggle}}" style="width: 18px; height: 18px; accent-color: #111827; margin: 0">
+                  <span style="width: 10px; height: 10px; border-radius: 3px; background: {{ly.c}}; flex: none"></span>
+                  <span style="flex: 1">{{ly.label}}</span>
+                  <span class="cnt">{{ly.count}}</span>
+                </label>
+              </sc-for>
+            </div>
+          </fieldset>
+        </div>
+        <footer class="dlg-f">
+          <button type="button" class="btn2" onClick="{{clearFilters}}">{{t.clear}}</button>
+          <button type="button" class="btn1" onClick="{{closeDlg}}">{{t.showing}} {{visibleCount}} {{t.items}}</button>
+        </footer>
+      </section>
+    </div>
+  </sc-if>
+
+  <!-- Dialog: dashboard -->
+  <sc-if value="{{dlgDash}}" hint-placeholder-val="{{ false }}">
+    <div class="modal">
+      <button type="button" class="scrim" tabindex="-1" onClick="{{closeDlg}}" aria-label="{{t.close}}"></button>
+      <section class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-dash-title" style="width: 920px">
+        <header class="dlg-h">
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <h2 id="dlg-dash-title" style="margin: 0; font-size: 1.2em; font-weight: 700">{{t.dash}}</h2>
+            <span style="font-size: .8em; color: #5B6472">{{t.fy69}} · {{t.sample}}</span>
+          </div>
+          <button type="button" class="x" onClick="{{closeDlg}}" aria-label="{{t.close}}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </header>
+        <div class="dlg-b" style="display: flex; flex-direction: column; gap: 16px; background: #F7F8F5">
+          <div class="kgrid">
+            <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+              <div class="dcard" style="padding: 14px 16px; gap: 4px">
+                <span style="font-size: 1.6em; font-weight: 700; color: {{k.c}}; font-family: 'IBM Plex Mono', monospace; line-height: 1.15">{{k.v}}</span>
+                <span style="font-size: .74em; color: #5B6472; line-height: 1.4">{{k.l}}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div class="cgrid">
+            <div class="dcard">
+              <span class="eyebrow">{{t.chType}}</span>
+              <div style="display: flex; flex-direction: column; gap: 10px">
+                <sc-for list="{{typeBars}}" as="b" hint-placeholder-count="3">
+                  <div class="hbar" title="{{b.label}}: {{b.v}}">
+                    <span class="hl">{{b.label}}</span>
+                    <span class="track"><span style="display: block; height: 100%; width: {{b.w}}%; background: #334155; border-radius: 0 4px 4px 0"></span></span>
+                    <span class="hv">{{b.v}}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+            <div class="dcard">
+              <span class="eyebrow">{{t.chAgency}}</span>
+              <div style="display: flex; flex-direction: column; gap: 10px">
+                <sc-for list="{{agBars}}" as="b" hint-placeholder-count="4">
+                  <div class="hbar" title="{{b.label}}: {{b.v}}">
+                    <span class="hl" style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 2px; background: {{b.c}}; flex: none"></span>{{b.label}}</span>
+                    <span class="track"><span style="display: block; height: 100%; width: {{b.w}}%; background: {{b.c}}; border-radius: 0 4px 4px 0"></span></span>
+                    <span class="hv">{{b.v}}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+            <div class="dcard" style="grid-column: 1 / -1">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap">
+                <span class="eyebrow">{{t.chPrice}}</span>
+                <span style="font-size: .72em; color: #5B6472">{{t.chPriceNote}}</span>
+              </div>
+              <div class="cols" role="img" aria-label="{{t.chPrice}}">
+                <span class="thr" style="bottom: {{thrPos}}%"><span>{{t.threshold}}</span></span>
+                <sc-for list="{{priceCols}}" as="p" hint-placeholder-count="6">
+                  <div class="col" title="{{p.road}}: {{p.txt}}">
+                    <span class="cv">{{p.txt}}</span>
+                    <span style="display: block; width: 100%; max-width: 44px; height: {{p.h}}%; background: {{p.c}}; border-radius: 4px 4px 0 0"></span>
+                  </div>
+                </sc-for>
+              </div>
+              <div class="cols-x">
+                <sc-for list="{{priceCols}}" as="p" hint-placeholder-count="6">
+                  <span>{{p.road}}</span>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </div>
+        <footer class="dlg-f">
+          <span style="font-size: .74em; color: #6B7280; margin-right: auto">{{t.kpiNote}}</span>
+          <button type="button" class="btn1">{{t.export}}</button>
+        </footer>
+      </section>
+    </div>
+  </sc-if>
+
+  <!-- Dialog: upload documents -->
+  <sc-if value="{{dlgUpload}}" hint-placeholder-val="{{ false }}">
+    <div class="modal">
+      <button type="button" class="scrim" tabindex="-1" onClick="{{closeDlg}}" aria-label="{{t.close}}"></button>
+      <section class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-up-title" style="width: 600px">
+        <header class="dlg-h">
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <h2 id="dlg-up-title" style="margin: 0; font-size: 1.2em; font-weight: 700">{{t.upload}}</h2>
+            <span style="font-size: .8em; color: #5B6472">{{t.upSub}}</span>
+          </div>
+          <button type="button" class="x" onClick="{{closeDlg}}" aria-label="{{t.close}}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </header>
+        <div class="dlg-b" style="display: flex; flex-direction: column; gap: 18px">
+          <fieldset class="fs">
+            <legend class="eyebrow">{{t.upType}}</legend>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+              <sc-for list="{{upTypes}}" as="u" hint-placeholder-count="4">
+                <label class="row box" style="border-color: {{u.bd}}; background: {{u.bg}}">
+                  <input type="radio" name="uptype" checked="{{u.on}}" onChange="{{u.pick}}" style="width: 18px; height: 18px; accent-color: #111827; margin: 0">
+                  <span style="display: flex; flex-direction: column; line-height: 1.35">
+                    <span style="font-weight: 600">{{u.label}}</span>
+                    <span style="font-size: .85em; color: #5B6472">{{u.hint}}</span>
+                  </span>
+                </label>
+              </sc-for>
+            </div>
+          </fieldset>
+          <label class="drop">
+            <input type="file" multiple="" accept=".pdf,.docx,.xlsx,.jpg,.png" style="position: absolute; width: 1px; height: 1px; opacity: 0">
+            <span style="width: 48px; height: 48px; border-radius: 14px; background: #FFFFFF; border: 1px solid #E3E5E0; display: flex; align-items: center; justify-content: center">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"></path><path d="M7 9l5-5 5 5"></path><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path></svg>
+            </span>
+            <span style="font-size: .92em; font-weight: 600; color: #111827">{{t.dropMain}} <span style="text-decoration: underline">{{t.dropPick}}</span></span>
+            <span style="font-size: .76em; color: #5B6472">{{t.dropHint}}</span>
+          </label>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+            <label style="display: flex; flex-direction: column; gap: 6px">
+              <span class="eyebrow">{{t.upFy}}</span>
+              <select class="sel"><option>{{t.fy69}}</option><option>{{t.fy70}}</option></select>
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 6px">
+              <span class="eyebrow">{{t.upOwner}}</span>
+              <select class="sel">
+                <sc-for list="{{layers}}" as="ly" hint-placeholder-count="4"><option>{{ly.label}}</option></sc-for>
+              </select>
+            </label>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span class="eyebrow">{{t.upRecent}}</span>
+            <sc-for list="{{uploads}}" as="f" hint-placeholder-count="3">
+              <div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #E8EAE5; border-radius: 12px">
+                <span style="flex: none; width: 36px; height: 36px; border-radius: 10px; background: #F3F4F1; color: #374151; font-size: 10px; font-weight: 700; font-family: 'IBM Plex Mono', monospace; display: flex; align-items: center; justify-content: center">{{f.ext}}</span>
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                  <span style="font-size: .82em; font-weight: 600; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{f.name}}</span>
+                  <span style="height: 4px; border-radius: 2px; background: #EEF0EC; overflow: hidden"><span style="display: block; height: 100%; width: {{f.pct}}%; background: #111827"></span></span>
+                </span>
+                <span style="flex: none; font-size: .72em; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: {{f.sBg}}; color: {{f.sFg}}">{{f.status}}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <footer class="dlg-f">
+          <button type="button" class="btn2" onClick="{{closeDlg}}">{{t.cancel}}</button>
+          <button type="button" class="btn1">{{t.upGo}}</button>
+        </footer>
+      </section>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { lang: 'th', fs: 14, filter: 'all', dlg: '', risks: { high: true, mid: true, low: true }, upType: 'tor', sel: 'A', pop: true, zoom: 1, layers: { bma: true, water: true, power: true, telecom: true } };
+  }
+  renderVals() {
+    var self = this;
+    var st = this.state;
+    var th = st.lang === 'th';
+    var T = {
+      th: { brand: 'เอกซเรย์ถนน กทม.', sub: 'งบประมาณ × แผนขุดถนน 50 เขต', nav: ['แผนที่', 'งานทับซ้อน', 'ราคาต่อหน่วย', 'เอกสารที่อ่านแล้ว', 'แหล่งข้อมูล'], search: 'ค้นหาถนน ซอย เขต หรือเลขโครงการ', fy69: 'ปีงบ 2569', fy70: 'ปีงบ 2570 (ร่าง)', export: 'ส่งออกรายงาน', river: 'แม่น้ำเจ้าพระยา', mapAria: 'แผนที่กรุงเทพมหานครแบบย่อ แสดงช่วงถนนที่พบงานทับซ้อน', panel: 'ตัวกรองและรายละเอียด', agencies: 'หน่วยงานที่ขุด', close: 'ปิด', filters: 'ตัวกรอง', tools: 'เครื่องมือแผนที่', dash: 'แดชบอร์ดภาพรวม', upload: 'อัปโหลดเอกสาร', showing: 'แสดง', items: 'รายการ', fType: 'ประเภทปัญหา', fRisk: 'ระดับความเสี่ยง', clear: 'ล้างตัวกรอง', chType: 'รายการที่ AI พบ แยกตามประเภท', chAgency: 'งานขุดแยกตามหน่วยงาน', chPrice: 'ราคาต่อหน่วยสูงกว่าค่าเฉลี่ย 50 เขต (%)', chPriceNote: 'แท่งสีส้มเข้ม = เกินเกณฑ์ตรวจ', threshold: 'เกณฑ์ตรวจ +20%', upSub: 'ให้ AI อ่านเอกสาร แล้วจับคู่กับถนนบนแผนที่', upType: 'ประเภทเอกสาร', dropMain: 'ลากไฟล์มาวางที่นี่ หรือ', dropPick: 'เลือกไฟล์', dropHint: 'PDF, DOCX, XLSX, JPG · ไม่เกิน 50 MB ต่อไฟล์', upFy: 'ปีงบประมาณ', upOwner: 'หน่วยงานเจ้าของเอกสาร', upRecent: 'อัปโหลดล่าสุด', cancel: 'ยกเลิก', upGo: 'อัปโหลดและให้ AI อ่าน', ut: [['TOR / ราคากลาง', 'สัญญาและราคาต่อหน่วย'], ['คำของบประมาณ', 'รายการโครงการรายปี'], ['ใบอนุญาตขุดถนน', 'ช่วงถนนและวันที่ขุด'], ['แผนงานหน่วยงาน', 'กปน. · กฟน. · NT']], st: ['AI อ่านแล้ว', 'กำลังอ่าน', 'รอคิว'], timeline: 'ช่วงเวลางาน', price: 'ราคาต่อหน่วย', thisProj: 'โครงการนี้', avg: 'เฉลี่ย 50 เขต', ai: 'คำแนะนำจาก AI', extracted: 'ข้อมูลที่ AI สกัดจากเอกสาร', notify: 'แจ้งหน่วยงานให้ยุบรวมงาน', openDoc: 'เอกสารต้นฉบับ', cases: 'รายการที่ AI พบ', sample: 'ข้อมูลตัวอย่างเพื่อการออกแบบ', kpiAria: 'ภาพรวม', kpiNote: 'จับคู่ด้วยชื่อถนน = ค่าสูงสุด · AI กรองต่อด้วยช่วงซอยและเวลา', zoomIn: 'ขยาย', zoomOut: 'ย่อ', fAll: 'ทั้งหมด', fOverlap: 'ขุดซ้ำ / ทับซ้อน', fPrice: 'ราคาสูงผิดปกติ', fWarranty: 'ถนนในประกัน', risk: { high: 'เสี่ยงสูง', mid: 'เฝ้าระวัง', low: 'ตรวจราคา' }, ag: { bma: 'สำนัก / เขต', water: 'ประปา กปน.', power: 'ไฟฟ้า กฟน.', telecom: 'สื่อสาร NT' }, kp: ['โครงการถนน/ทางเท้า ปีงบ 69', 'ชื่อถนนตรงกับใบอนุญาตขุด', 'วงเงินที่เกี่ยวข้อง (ล้านบาท)', 'ใบอนุญาตขุดถนน ปี 68–69'], redig: 'ขุดซ้ำหลังเสร็จ {n} เดือน', concurrent: 'ขุดซ้อนกัน {n} เดือน', fk: ['ถนน', 'ช่วง', 'ระยะเวลา', 'ราคา/หน่วย'], same: 'ราคาใกล้ค่าเฉลี่ย', axis: ['ต.ค. 68', 'เม.ย. 69', 'ต.ค. 69', 'เม.ย. 70', 'ก.ย. 70'], months: ['ต.ค.', 'พ.ย.', 'ธ.ค.', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.'], y0: 68, lang: ['ภาษาไทย', 'English'], size: 'ขนาดตัวอักษร' },
+      en: { brand: 'BKK Roadwork X-Ray', sub: 'Budget × dig plans, 50 districts', nav: ['Map', 'Overlaps', 'Unit prices', 'Documents read', 'Sources'], search: 'Search road, soi, district or project no.', fy69: 'FY 2026', fy70: 'FY 2027 (draft)', export: 'Export report', river: 'Chao Phraya River', mapAria: 'Schematic map of Bangkok showing road segments with overlapping works', panel: 'Filters and detail', agencies: 'Digging agency', close: 'Close', filters: 'Filters', tools: 'Map tools', dash: 'Overview dashboard', upload: 'Upload documents', showing: 'Show', items: 'cases', fType: 'Issue type', fRisk: 'Risk level', clear: 'Clear filters', chType: 'Cases AI found, by type', chAgency: 'Dig works by agency', chPrice: 'Unit price above the 50-district average (%)', chPriceNote: 'Dark orange = above review threshold', threshold: 'Review threshold +20%', upSub: 'AI reads the document and matches it to roads on the map', upType: 'Document type', dropMain: 'Drop files here or', dropPick: 'choose files', dropHint: 'PDF, DOCX, XLSX, JPG · up to 50 MB each', upFy: 'Fiscal year', upOwner: 'Owning agency', upRecent: 'Recent uploads', cancel: 'Cancel', upGo: 'Upload and let AI read', ut: [['TOR / reference price', 'Contracts and unit prices'], ['Budget request', 'Yearly project list'], ['Dig permit', 'Road segment and dig dates'], ['Agency work plan', 'MWA · MEA · NT']], st: ['Read by AI', 'Reading', 'Queued'], timeline: 'Work schedule', price: 'Unit price', thisProj: 'This project', avg: '50-district avg', ai: 'AI recommendation', extracted: 'Fields AI extracted from the document', notify: 'Ask agencies to combine works', openDoc: 'Source document', cases: 'Cases AI found', sample: 'Sample data for design', kpiAria: 'Overview', kpiNote: 'Road-name match = upper bound · AI narrows by soi segment and dates', zoomIn: 'Zoom in', zoomOut: 'Zoom out', fAll: 'All', fOverlap: 'Re-dig / overlap', fPrice: 'Price outlier', fWarranty: 'Under warranty', risk: { high: 'High risk', mid: 'Watch', low: 'Check price' }, ag: { bma: 'BMA office', water: 'Water MWA', power: 'Power MEA', telecom: 'Telecom NT' }, kp: ['FY26 road / sidewalk projects', 'Road name matches a dig permit', 'Budget involved (M THB)', 'Dig permits 2025–26'], redig: 'Re-dug {n} mo after finish', concurrent: 'Overlaps for {n} mo', fk: ['Road', 'Segment', 'Period', 'Unit price'], same: 'Near average', axis: ['Oct 25', 'Apr 26', 'Oct 26', 'Apr 27', 'Sep 27'], months: ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'], y0: 25, lang: ['ภาษาไทย', 'English'], size: 'Text size' }
+    };
+    var t = th ? T.th : T.en;
+    var AGC = { bma: '#334155', water: '#2F6FED', power: '#D97706', telecom: '#8B5CF6' };
+    var RISK = { high: { c: '#E0431A', bg: '#FDEDE7', fg: '#9A2A0A' }, mid: { c: '#F08C00', bg: '#FFF3E0', fg: '#8A4B00' }, low: { c: '#2F6FED', bg: '#E8F0FE', fg: '#1D4AB0' } };
+    var CASES = [
+      { id: 'A', x: 60, y: 68.6, road: 'ถ.สุขุมวิท', seg: 'ซ.71 – ซ.101', district: 'วัฒนา · พระโขนง', risk: 'high', types: ['overlap', 'price'], works: [{ ag: 'bma', name: 'สำนักการโยธา', what: 'ปรับปรุงทางเท้า', s: 0, e: 6 }, { ag: 'power', name: 'กฟน.', what: 'ขุดร้อยสายไฟลงดิน', s: 9, e: 20 }], item: 'ทางเท้า คสล. ปูกระเบื้อง', unit: 'บาท / ตร.ม.', price: 2950, avg: 1850, conf: 92, doc: 'TOR ปรับปรุงทางเท้า ถ.สุขุมวิท ช่วง ซ.71–101 · หน้า 14', ai: 'ทางเท้าเสร็จ มี.ค. 69 แต่ กฟน. จะขุดร้อยสายต่อ ก.ค. 69 — เสนอเลื่อนงานทางเท้าไปทำหลังงานร้อยสาย และตรวจราคาที่สูงกว่าค่าเฉลี่ย 59%', aiEn: 'Sidewalk finishes Mar 26 but MEA digs from Jul 26. Move the sidewalk job after the cabling and review a unit price 59% above average.' },
+      { id: 'B', x: 58.2, y: 36.6, road: 'ถ.ลาดพร้าว', seg: 'ซ.64 – ซ.101', district: 'วังทองหลาง', risk: 'mid', types: ['overlap'], works: [{ ag: 'bma', name: 'เขตวังทองหลาง', what: 'ปูผิวแอสฟัลต์ใหม่', s: 2, e: 5 }, { ag: 'water', name: 'กปน.', what: 'วางท่อประปา 600 มม.', s: 7, e: 14 }], item: 'ผิวจราจรแอสฟัลต์ติก', unit: 'บาท / ตร.ม.', price: 410, avg: 380, conf: 88, doc: 'แผนงานวางท่อ กปน. ปี 2569 · ตารางที่ 3', ai: 'กปน. จะขุดหลังปูผิวเสร็จ 2 เดือน — เสนอให้เขตเลื่อนงานปูผิวไปหลังวางท่อ หรือรวมเป็นสัญญาเดียว', aiEn: 'MWA digs 2 months after resurfacing. Move the resurfacing after the pipe work or merge both into one contract.' },
+      { id: 'C', x: 44.9, y: 36.9, road: 'ถ.พหลโยธิน', seg: 'ห้าแยกลาดพร้าว – สะพานควาย', district: 'จตุจักร', risk: 'mid', types: ['overlap'], works: [{ ag: 'bma', name: 'สำนักการโยธา', what: 'ปรับปรุงทางเท้า', s: 4, e: 9 }, { ag: 'telecom', name: 'NT', what: 'วางท่อร้อยสายสื่อสาร', s: 8, e: 13 }], item: 'ทางเท้า คสล.', unit: 'บาท / ตร.ม.', price: 1920, avg: 1850, conf: 81, doc: 'คำขออนุญาตขุด NT เลขที่ [เลขคำขอ]', ai: 'สองงานทำซ้อนกัน 1 เดือนบนช่วงเดียวกัน — รวมเป็นการปิดพื้นที่ครั้งเดียว ลดวันปิดช่องจราจร', aiEn: 'Both jobs overlap for a month on the same segment. Combine them into one closure to cut lane-closure days.' },
+      { id: 'D', x: 43.5, y: 61, road: 'ถ.พระราม 4', seg: 'สามย่าน – คลองเตย', district: 'ปทุมวัน · คลองเตย', risk: 'high', types: ['overlap', 'price'], works: [{ ag: 'bma', name: 'สำนักการระบายน้ำ', what: 'วางท่อระบายน้ำ', s: 0, e: 8 }, { ag: 'power', name: 'กฟน.', what: 'สายไฟฟ้าใต้ดิน', s: 3, e: 15 }], item: 'ท่อระบายน้ำ คสล. Ø 1.20 ม.', unit: 'บาท / ม.', price: 18500, avg: 12400, conf: 90, doc: 'คำของบประมาณ สนน. ปี 2569 · หน้า 211', ai: 'สองหน่วยงานขุดแนวเดียวกันพร้อมกัน 5 เดือน — เสนอทำแผนขุดร่วม และขอราคากลางท่อ Ø 1.20 ม. ที่สูงกว่าค่าเฉลี่ย 49%', aiEn: 'Two agencies dig the same line for 5 months. Plan one joint excavation and request the reference price for 1.20 m pipe, 49% above average.' },
+      { id: 'E', x: 64, y: 49.6, road: 'ถ.รามคำแหง', seg: 'ซ.24 – ซ.65', district: 'บางกะปิ', risk: 'low', types: ['price'], works: [{ ag: 'bma', name: 'เขตบางกะปิ', what: 'ปูผิวแอสฟัลต์ใหม่', s: 5, e: 8 }], item: 'ผิวจราจรแอสฟัลต์ติก', unit: 'บาท / ตร.ม.', price: 520, avg: 380, conf: 86, doc: 'TOR ปรับปรุงผิวจราจร เขตบางกะปิ · หน้า 6', ai: 'ไม่พบงานขุดทับซ้อน แต่ราคาต่อหน่วยสูงกว่าค่าเฉลี่ย 37% — เสนอให้ทบทวนราคากลางก่อนประกาศ', aiEn: 'No overlapping digs, but the unit price is 37% above average. Review the reference price before tendering.' },
+      { id: 'F', x: 20.5, y: 64.3, road: 'ถ.เพชรเกษม', seg: 'ซ.48 – ซ.69', district: 'ภาษีเจริญ · บางแค', risk: 'mid', types: ['overlap', 'warranty'], works: [{ ag: 'bma', name: 'สำนักการโยธา', what: 'ผิวทาง (ประกันถึง ก.ย. 70)', s: 0, e: 3 }, { ag: 'water', name: 'กปน.', what: 'เปลี่ยนท่อประปา', s: 10, e: 16 }], item: 'ผิวจราจรแอสฟัลต์ติก', unit: 'บาท / ตร.ม.', price: 395, avg: 380, conf: 84, doc: 'ทะเบียนถนนในระยะประกัน สนย. · แถวที่ [ลำดับ]', ai: 'ถนนยังอยู่ในประกันผู้รับจ้าง — แจ้งผู้รับจ้างก่อน กปน. เข้าขุด และกำหนดให้คืนสภาพตามมาตรฐานเดิม', aiEn: 'The road is still under contractor warranty. Notify the contractor before MWA digs and require reinstatement to the original spec.' }
+    ];
+    var fmtM = function (i) { var y = t.y0 + Math.floor((i + 9) / 12); return t.months[i % 12] + ' ' + y; };
+    var pct = function (c) { return Math.round((c.price - c.avg) / c.avg * 100); };
+    var matchFilter = function (c) { return st.filter === 'all' || c.types.indexOf(st.filter) >= 0; };
+    var matchLayer = function (c) { return c.works.some(function (w) { return st.layers[w.ag]; }) && st.risks[c.risk]; };
+    var visible = CASES.filter(function (c) { return matchFilter(c) && matchLayer(c); });
+    var visIds = visible.map(function (c) { return c.id; });
+    var selId = visIds.indexOf(st.sel) >= 0 ? st.sel : (visIds[0] || null);
+    var pick = function (id) { return function () { self.setState({ sel: id, pop: !(self.state.pop && self.state.sel === id) }); }; };
+    var gapInfo = function (c) {
+      if (c.works.length < 2) return null;
+      var a = c.works[0], b = c.works[1];
+      if (b.s >= a.e) return { l: a.e, r: b.s, txt: t.redig.replace('{n}', b.s - a.e) };
+      var r = Math.min(a.e, b.e);
+      return { l: b.s, r: r, txt: t.concurrent.replace('{n}', r - b.s) };
+    };
+    var summary = function (c) {
+      var g = gapInfo(c); var p = pct(c);
+      var parts = [];
+      if (g) parts.push(g.txt);
+      if (p >= 20) parts.push((th ? 'ราคา +' : 'price +') + p + '%');
+      if (c.types.indexOf('warranty') >= 0) parts.push(th ? 'ในประกัน' : 'warranty');
+      return parts.join(' · ');
+    };
+
+    var seg = {};
+    CASES.forEach(function (c) {
+      var vis = visIds.indexOf(c.id) >= 0;
+      seg[c.id] = { c: RISK[c.risk].c, w: c.id === selId ? 12 : 8, o: vis ? (c.id === selId ? 1 : 0.55) : 0 };
+    });
+
+    var markers = visible.map(function (c, i) {
+      var on = c.id === selId;
+      return { x: c.x, y: c.y, n: CASES.indexOf(c) + 1, road: c.road, c: RISK[c.risk].c, selected: on, pick: pick(c.id), aria: c.road + ' ' + c.seg, border: on ? '2px solid #111827' : '1px solid #E3E5E0', bg: on ? '#111827' : '#FFFFFF', fg: on ? '#FFFFFF' : '#111827' };
+    });
+
+    var cards = visible.map(function (c) {
+      var on = c.id === selId;
+      return { road: c.road, seg: c.seg, district: (th ? 'เขต' : '') + c.district, c: RISK[c.risk].c, riskLabel: t.risk[c.risk], summary: summary(c), selected: on, pick: function () { self.setState({ sel: c.id, pop: true }); }, border: on ? '2px solid #111827' : '1px solid #E3E5E0' };
+    });
+
+    var sel = null;
+    var c = CASES.filter(function (x) { return x.id === selId; })[0];
+    if (c) {
+      var g = gapInfo(c); var p = pct(c); var mx = Math.max(c.price, c.avg) * 1.08;
+      var tagMap = { overlap: t.fOverlap, price: t.fPrice, warranty: t.fWarranty };
+      sel = {
+        road: c.road, seg: c.seg, district: (th ? 'เขต' : 'District: ') + c.district,
+        n: CASES.indexOf(c) + 1,
+        riskLabel: t.risk[c.risk], riskC: RISK[c.risk].c, riskBg: RISK[c.risk].bg, riskFg: RISK[c.risk].fg,
+        tags: c.types.map(function (k) { return { label: tagMap[k] }; }),
+        hasBand: !!g, bandLabel: g ? g.txt : '', bandL: g ? g.l / 24 * 100 : 0, bandW: g ? (g.r - g.l) / 24 * 100 : 0,
+        works: c.works.map(function (w) { return { name: w.name, what: w.what, period: fmtM(w.s) + ' – ' + fmtM(w.e - 1), l: w.s / 24 * 100, wd: (w.e - w.s) / 24 * 100, c: AGC[w.ag] }; }),
+        item: c.item, unit: c.unit,
+        priceTxt: c.price.toLocaleString('en-US'), avgTxt: c.avg.toLocaleString('en-US'),
+        pW: c.price / mx * 100, aW: c.avg / mx * 100,
+        diffTxt: p >= 10 ? '+' + p + '%' : t.same, diffC: p >= 20 ? '#C2380F' : (p >= 10 ? '#B45309' : '#475569'),
+        ai: th ? c.ai : c.aiEn, conf: c.conf, doc: c.doc,
+        fields: [{ k: t.fk[0], v: c.road }, { k: t.fk[1], v: c.seg }, { k: t.fk[2], v: c.works.map(function (w) { return fmtM(w.s) + '–' + fmtM(w.e - 1); }).join(', ') }, { k: t.fk[3], v: c.price.toLocaleString('en-US') + ' ' + c.unit }]
+      };
+    }
+
+    var fDefs = [['all', t.fAll], ['overlap', t.fOverlap], ['price', t.fPrice], ['warranty', t.fWarranty]];
+    var filters = fDefs.map(function (f) {
+      var on = st.filter === f[0];
+      var n = CASES.filter(function (x) { return (f[0] === 'all' || x.types.indexOf(f[0]) >= 0) && matchLayer(x); }).length;
+      return { label: f[1], count: n, active: on, pick: function () { self.setState({ filter: f[0] }); }, bg: on ? '#111827' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1F2937', bd: on ? '#111827' : '#DADDD7' };
+    });
+
+    var layers = ['bma', 'water', 'power', 'telecom'].map(function (k) {
+      return { label: t.ag[k], c: AGC[k], on: !!st.layers[k], toggle: function () { var L = Object.assign({}, self.state.layers); L[k] = !L[k]; self.setState({ layers: L }); } };
+    });
+
+    var navs = t.nav.map(function (n, i) {
+      return { label: n, bg: i === 0 ? '#F1F2EE' : 'transparent', fg: i === 0 ? '#111827' : '#4B5563', fw: i === 0 ? 600 : 500 };
+    });
+
+    var langs = [['th', 'TH', t.lang[0]], ['en', 'EN', t.lang[1]]].map(function (l) {
+      var on = st.lang === l[0];
+      return { label: l[1], aria: l[2], active: on, pick: function () { self.setState({ lang: l[0] }); }, bg: on ? '#111827' : 'transparent', fg: on ? '#FFFFFF' : '#374151' };
+    });
+    var sizes = [14, 16, 18].map(function (s) {
+      var on = st.fs === s;
+      return { px: s, aria: t.size + ' ' + s + 'px', active: on, pick: function () { self.setState({ fs: s }); }, bg: on ? '#F1F2EE' : 'transparent', fg: on ? '#111827' : '#5B6472' };
+    });
+
+    var kpis = [
+      { v: '62', l: t.kp[0], c: '#111827' },
+      { v: '28', l: t.kp[1], c: '#C2380F' },
+      { v: '1,437', l: t.kp[2], c: '#111827' },
+      { v: '1,039', l: t.kp[3], c: '#111827' }
+    ];
+
+    var activeFilterCount = (st.filter === 'all' ? 0 : 1) + ['bma', 'water', 'power', 'telecom'].filter(function (k) { return !st.layers[k]; }).length + ['high', 'mid', 'low'].filter(function (k) { return !st.risks[k]; }).length;
+    var riskOpts = ['high', 'mid', 'low'].map(function (k) {
+      var n = CASES.filter(function (x) { return x.risk === k && matchFilter(x); }).length;
+      return { label: t.risk[k], c: RISK[k].c, count: n, on: !!st.risks[k], toggle: function () { var R = Object.assign({}, self.state.risks); R[k] = !R[k]; self.setState({ risks: R }); } };
+    });
+    layers.forEach(function (ly, i) { var k = ['bma', 'water', 'power', 'telecom'][i]; ly.count = CASES.filter(function (x) { return matchFilter(x) && x.works.some(function (w) { return w.ag === k; }); }).length; });
+    var tCount = { overlap: 0, price: 0, warranty: 0 };
+    CASES.forEach(function (c) { c.types.forEach(function (k) { tCount[k]++; }); });
+    var tMax = Math.max(tCount.overlap, tCount.price, tCount.warranty);
+    var typeBars = [['overlap', t.fOverlap], ['price', t.fPrice], ['warranty', t.fWarranty]].map(function (d) { return { label: d[1], v: tCount[d[0]], w: tCount[d[0]] / tMax * 100 }; });
+    var agN = { bma: 0, water: 0, power: 0, telecom: 0 };
+    CASES.forEach(function (c) { c.works.forEach(function (w) { agN[w.ag]++; }); });
+    var agMax = Math.max(agN.bma, agN.water, agN.power, agN.telecom);
+    var agBars = ['bma', 'water', 'power', 'telecom'].map(function (k) { return { label: t.ag[k], c: AGC[k], v: agN[k], w: agN[k] / agMax * 100 }; });
+    var pMax = Math.max.apply(null, CASES.map(pct)) * 1.15;
+    var priceCols = CASES.map(function (c) { var v = pct(c); return { road: c.road, txt: '+' + v + '%', h: Math.max(2, v / pMax * 100), c: v >= 20 ? '#C2380F' : '#9CA3AF' }; });
+    var upTypes = ['tor', 'budget', 'permit', 'plan'].map(function (k, i) { var on = st.upType === k; return { label: t.ut[i][0], hint: t.ut[i][1], on: on, pick: function () { self.setState({ upType: k }); }, bd: on ? '#111827' : '#E3E5E0', bg: on ? '#F7F8F5' : '#FFFFFF' }; });
+    var uploads = [
+      { name: 'TOR ปรับปรุงทางเท้า ถ.สุขุมวิท ซ.71–101.pdf', ext: 'PDF', pct: 100, status: t.st[0], sBg: '#E7F3EC', sFg: '#1E6B3A' },
+      { name: 'แผนงานวางท่อ กปน. ปี 2569.xlsx', ext: 'XLS', pct: 60, status: t.st[1], sBg: '#E8F0FE', sFg: '#1D4AB0' },
+      { name: 'คำของบประมาณ สนน. ปี 2569.pdf', ext: 'PDF', pct: 0, status: t.st[2], sBg: '#F3F4F1', sFg: '#374151' }
+    ];
+    var openD = function (k) { return function () { self.setState({ dlg: k }); }; };
+
+    return {
+      t: t, fs: st.fs,
+      activeFilterCount: activeFilterCount, hasActiveFilters: activeFilterCount > 0, riskOpts: riskOpts, totalCount: CASES.length,
+      typeBars: typeBars, agBars: agBars, priceCols: priceCols, thrPos: 20 / pMax * 100, upTypes: upTypes, uploads: uploads,
+      dlgFilter: st.dlg === 'filter', dlgDash: st.dlg === 'dash', dlgUpload: st.dlg === 'upload',
+      openFilter: openD('filter'), openDash: openD('dash'), openUpload: openD('upload'), closeDlg: openD(''),
+      clearFilters: function () { self.setState({ filter: 'all', layers: { bma: true, water: true, power: true, telecom: true }, risks: { high: true, mid: true, low: true } }); }, zoom: st.zoom, navs: navs, langs: langs, sizes: sizes, filters: filters, layers: layers,
+      markers: markers, cards: cards, seg: seg, sel: sel, hasSel: !!sel, showPop: !!sel && st.pop,
+      closePop: function () { self.setState({ pop: false }); }, wrapCls: (sel && st.pop) ? 'mapwrap' : 'mapwrap nodetail',
+      axis: t.axis, kpis: kpis, visibleCount: visible.length,
+      zoomIn: function () { self.setState({ zoom: Math.min(1.6, +(self.state.zoom + 0.2).toFixed(2)) }); },
+      zoomOut: function () { self.setState({ zoom: Math.max(0.8, +(self.state.zoom - 0.2).toFixed(2)) }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

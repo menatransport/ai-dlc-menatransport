@@ -1,0 +1,18 @@
+{
+  "name": "bkk-roadwork-data-build",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@mapbox/vector-tile": "^3.0.0",
+    "@turf/turf": "^7.4.0",
+    "pbf": "^5.2.1",
+    "pmtiles": "^4.5.0"
+  },
+  "scripts": {
+    "boundaries": "node scripts/01-boundaries.mjs",
+    "tiles": "node scripts/02-tiles.mjs",
+    "cases": "node scripts/03-cases.mjs",
+    "verify": "node scripts/04-verify.mjs",
+    "build": "node scripts/01-boundaries.mjs && node scripts/02-tiles.mjs && node scripts/03-cases.mjs && node scripts/04-verify.mjs"
+  }
+}
